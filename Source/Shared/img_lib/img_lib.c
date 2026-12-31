@@ -1,9 +1,40 @@
 #include <stdio.h>
 #include <memory.h>
-#include <malloc.h>
 #include <math.h>
 #include "img_lib.h"
 #include "img_private.h"
+#include "img_config.h"
+#include <stdlib.h>
+
+/* The allocator given to IMG_SetAllocator, or IMG_NULL to use the CRT.*/
+static IMG_MALLOC_PROC s_pMalloc=IMG_NULL;
+static IMG_FREE_PROC s_pFree=IMG_NULL;
+
+img_bool IMG_FUNC IMG_SetAllocator(IMG_MALLOC_PROC pMalloc, IMG_FREE_PROC pFree)
+{
+	if((pMalloc==IMG_NULL)!=(pFree==IMG_NULL))
+		return IMG_FALSE;
+
+	s_pMalloc=pMalloc;
+	s_pFree=pFree;
+	return IMG_TRUE;
+}
+
+void* img_malloc(size_t nSize)
+{
+	return s_pMalloc?s_pMalloc(nSize):malloc(nSize);
+}
+
+void img_free(void* pMemory)
+{
+	if(!pMemory)
+		return;
+
+	if(s_pFree)
+		s_pFree(pMemory);
+	else
+		free(pMemory);
+}
 
 /************************
 *** Public Functions. ***
@@ -13,10 +44,35 @@ HIMG IMG_FUNC IMG_OpenCallbacks(img_void* stream, IMG_CALLBACKS* lpCB)
 {
 	HIMG hImage=IMG_NULL;
 
+	/* TGA goes after the formats that have a magic number, since it is the
+		easiest to mistake something else for.*/
+#if IMG_HAS_PNG
+	hImage=IMG_LoadPNGCallbacks(stream, lpCB);
+#endif
 	if(!hImage)
-		hImage=IMG_LoadTGACallbacks(stream, lpCB);
-	if(!hImage)
+	{
+		lpCB->seek(stream, 0, IMG_SEEK_SET);
 		hImage=IMG_LoadBMPCallbacks(stream, lpCB);
+	}
+#if IMG_HAS_GIF
+	if(!hImage)
+	{
+		lpCB->seek(stream, 0, IMG_SEEK_SET);
+		hImage=IMG_LoadGIFCallbacks(stream, lpCB);
+	}
+#endif
+#if IMG_HAS_JPG
+	if(!hImage)
+	{
+		lpCB->seek(stream, 0, IMG_SEEK_SET);
+		hImage=IMG_LoadJPGCallbacks(stream, lpCB);
+	}
+#endif
+	if(!hImage)
+	{
+		lpCB->seek(stream, 0, IMG_SEEK_SET);
+		hImage=IMG_LoadTGACallbacks(stream, lpCB);
+	}
 		
 	lpCB->close(stream);
 	return hImage;
@@ -24,7 +80,6 @@ HIMG IMG_FUNC IMG_OpenCallbacks(img_void* stream, IMG_CALLBACKS* lpCB)
 
 HIMG IMG_FUNC IMG_OpenMemory(img_void* pData, img_dword nSize)
 {
-	HIMG hImage=IMG_NULL;
 	img_void* pFile=IMG_NULL;
 	IMG_CALLBACKS cb;
 	
@@ -42,7 +97,7 @@ HIMG IMG_FUNC IMG_OpenMemory(img_void* pData, img_dword nSize)
 	return IMG_OpenCallbacks(pFile, &cb);
 }
 
-HIMG IMG_FUNC IMG_OpenA(char* szFilename)
+HIMG IMG_FUNC IMG_OpenA(const char* szFilename)
 {
 	img_dword nSize=0, nRead=0;
 	img_void* buffer=IMG_NULL;
@@ -50,14 +105,18 @@ HIMG IMG_FUNC IMG_OpenA(char* szFilename)
 	
 	/* Op the file and get it's size. */
 	FILE* fin=IMG_NULL;
+#if defined(_MSC_VER)
 	fopen_s(&fin, szFilename, "rb");
+#else
+	fin=fopen(szFilename, "rb");
+#endif
 	if(!fin)
 		return IMG_NULL;
 	fseek(fin, 0, SEEK_END);
 	nSize=ftell(fin);
 	fseek(fin, 0, SEEK_SET);
 
-	buffer=malloc(nSize);
+	buffer=img_malloc(nSize);
 	if(!buffer)
 	{
 		fclose(fin);
@@ -65,11 +124,11 @@ HIMG IMG_FUNC IMG_OpenA(char* szFilename)
 	}
 	
 	/* Read the whole file into a buffer. */
-	nRead=fread(buffer, 1, nSize, fin);
+	nRead=(img_dword)fread(buffer, 1, nSize, fin);
 	fclose(fin);
 	if(nRead<nSize)
 	{
-		free(buffer);
+		img_free(buffer);
 		return IMG_NULL;
 	}
 	
@@ -79,7 +138,7 @@ HIMG IMG_FUNC IMG_OpenA(char* szFilename)
 	hTemp=IMG_OpenMemory(buffer, nSize);
 	/* The memory must be freed, because it is not
 		freed in IMG_OpenMemory. */
-	free(buffer);
+	img_free(buffer);
 	
 	/* If IMG_OpenMemory failed we will be returning,
 		the null from that function so we don't need
@@ -87,7 +146,8 @@ HIMG IMG_FUNC IMG_OpenA(char* szFilename)
 	return hTemp;
 }
 
-HIMG IMG_FUNC IMG_OpenW(img_wchar* szFilename)
+#if defined(_MSC_VER)
+HIMG IMG_FUNC IMG_OpenW(const img_wchar* szFilename)
 {
 	img_dword nSize=0, nRead=0;
 	img_void* buffer=IMG_NULL;
@@ -102,7 +162,7 @@ HIMG IMG_FUNC IMG_OpenW(img_wchar* szFilename)
 	nSize=ftell(fin);
 	fseek(fin, 0, SEEK_SET);
 
-	buffer=malloc(nSize);
+	buffer=img_malloc(nSize);
 	if(!buffer)
 	{
 		fclose(fin);
@@ -110,11 +170,11 @@ HIMG IMG_FUNC IMG_OpenW(img_wchar* szFilename)
 	}
 	
 	/* Read the whole file into a buffer. */
-	nRead=fread(buffer, 1, nSize, fin);
+	nRead=(img_dword)fread(buffer, 1, nSize, fin);
 	fclose(fin);
 	if(nRead<nSize)
 	{
-		free(buffer);
+		img_free(buffer);
 		return IMG_NULL;
 	}
 	
@@ -124,13 +184,14 @@ HIMG IMG_FUNC IMG_OpenW(img_wchar* szFilename)
 	hTemp=IMG_OpenMemory(buffer, nSize);
 	/* The memory must be freed, because it is not
 		freed in IMG_OpenMemory. */
-	free(buffer);
+	img_free(buffer);
 	
 	/* If IMG_OpenMemory failed we will be returning,
 		the null from that function so we don't need
 		to test here. */
 	return hTemp;
 }
+#endif /*_MSC_VER*/
 
 img_bool IMG_FUNC IMG_Delete(HIMG hImage)
 {
@@ -145,13 +206,13 @@ img_bool IMG_FUNC IMG_Delete(HIMG hImage)
 	IMG_SAFE_FREE(lpImage->szDescripton);
 
 	//Delete the structure.
-	free(hImage);
+	img_free(hImage);
 	return IMG_TRUE;
 }
 
 img_bool IMG_FUNC IMG_GetPalette(
 	HIMG hImage,
-	img_void* lpDataOut)
+	void* lpDataOut)
 {
 	IMAGE_S* lpImage=(IMAGE_S*)hImage;
 
@@ -176,7 +237,6 @@ img_bool IMG_ChangePixelFmt(
 	img_byte extra)
 {
 	unsigned long r=0, g=0, b=0, a=0;
-	unsigned long newcolor=0x00000000l;
 
 	if(!color)
 		return 0;
@@ -229,9 +289,15 @@ img_bool IMG_ChangePixelFmt(
 		g=((*color)&0x0000FF00)>>8;
 		r=((*color)&0x000000FF)>>0;
 		break;
-	case IMGFMT_PALETTE:
-		return 0;
+	case IMGFMT_A8B8G8R8:
+		a=((*color)&0xFF000000)>>24;
+		b=((*color)&0x00FF0000)>>16;
+		g=((*color)&0x0000FF00)>>8;
+		r=((*color)&0x000000FF)>>0;
 		break;
+	case IMGFMT_PALETTE:
+	default:
+		return 0;
 	}
 
 	switch(newdepth)
@@ -254,12 +320,12 @@ img_bool IMG_ChangePixelFmt(
 		case IMGFMT_A8R8G8B8:
 			*color=(a<<24)|(r<<16)|(g<<8)|(b<<0);
 			break;
-		case IMGFMT_A8B8R8G8:
-			*color=(a<<24)|(b<<16)|(g<<8)|(r<<0);
-			break;
 		case IMGFMT_B8G8R8:
+		case IMGFMT_A8B8G8R8:
 			*color=(a<<24)|(b<<16)|(g<<8)|(r<<0);
 			break;
+		default:
+			return 0;
 	}
 	return 1;
 }
@@ -272,9 +338,9 @@ int IMG_GetPixel(
 	IMGFMT Format,
 	unsigned char nExtra)
 {
-	IMAGE_S* lpImage=hImage;
+	IMAGE_S* lpImage=(IMAGE_S*)hImage;
 	IMGORIENT nSrcOrient=lpImage->nOrient;//lpImage?TGA_IMAGE_ORIGIN(lpImage->Header.nImageDesc):0;
-	IMGFMT nSrcFormat=0;
+	IMGFMT nSrcFormat=IMGFMT_UNKNOWN;
 	unsigned short iHeight=0, iWidth=0;
 	unsigned long nSource=0;
 	unsigned long nSourceColor=0, nSourceCMEntry=0;
@@ -315,12 +381,12 @@ int IMG_GetPixel(
 
 	nSource*=lpImage->nBitDepth/8;//Header.nBitsPerPixel/8;
 
-	memcpy(&nSourceColor, (void*)((unsigned int)lpImage->pImage+nSource), lpImage->nBitDepth/8);
+	memcpy(&nSourceColor, (void*)((img_byte*)lpImage->pImage+nSource), lpImage->nBitDepth/8);
 	if(lpImage->nDataFmt==IMGFMT_PALETTE)
 	{
 		nSourceCMEntry=nSourceColor;
 		nSourceColor=0;
-		memcpy(&nSourceColor, (void*)((unsigned int)lpImage->pPalette+nSourceCMEntry*(lpImage->nPaletteBitDepth/8)), (lpImage->nPaletteBitDepth/8)); 
+		memcpy(&nSourceColor, (void*)((img_byte*)lpImage->pPalette+nSourceCMEntry*(lpImage->nPaletteBitDepth/8)), (lpImage->nPaletteBitDepth/8)); 
 		nSrcFormat=lpImage->nPaletteFmt;
 	}
 	else
@@ -350,7 +416,7 @@ img_bool IMG_GetPixelFilter(
 
 	nNumPix=(img_dword)pow((double)2, (double)(nSampleLevel+1));
 
-	if( nNumPix > countof(lpPixels))
+	if( nNumPix > (sizeof(lpPixels)/sizeof(lpPixels[0])))
 	{
 		return IMG_GetPixel(
 			hImage,
@@ -361,7 +427,7 @@ img_bool IMG_GetPixelFilter(
 			nExtra);
 	}
 
-	if(nNumPix<=1 || !lpPixels || nSampleLevel==0)
+	if(nNumPix<=1 || nSampleLevel==0)
 	{
 		return IMG_GetPixel(
 			hImage,
@@ -424,7 +490,7 @@ img_bool IMG_FUNC IMG_CopyBits(
 	img_short nFilterLevel=0;
 	img_long x=0, y=0;
 	img_dword nDest=0;
-	img_dword nPix=0, nCMEntry=0;
+	img_dword nPix=0;
 	float fSrcX=0.0f, fSrcY=0.0f;
 
 	IMG_RECT rcSrc;
@@ -465,9 +531,10 @@ img_bool IMG_FUNC IMG_CopyBits(
 		nDestBitDepth=16;
 		break;
 	case IMGFMT_R8G8B8:
+	case IMGFMT_B8G8R8:
 		nDestBitDepth=24;
 		break;
-	case IMGFMT_A8B8R8G8:
+	case IMGFMT_A8B8G8R8:
 	case IMGFMT_A8R8G8B8:
 		nDestBitDepth=32;
 		break;
@@ -533,7 +600,7 @@ img_bool IMG_FUNC IMG_CopyBits(
 			/* We get that pixel (the function converts it to the format we want.
 				The we copy it to the destination.*/
 			IMG_GetPixelFilter(hImage, nFilterLevel, &nPix, (short)fSrcX, (short)fSrcY, pDest->nFormat, nExtra);
-			memcpy((void*)((unsigned int)pDest->pImage+nDest), &nPix, nDestBitDepth/8);
+			memcpy((void*)((img_byte*)pDest->pImage+nDest), &nPix, nDestBitDepth/8);
 		}
 	}
 
@@ -546,7 +613,7 @@ img_bool IMG_FUNC IMG_GetDesc(
 	HIMG hImage, 
 	IMG_DESC* lpDescript)
 {
-	IMAGE_S* lpImage=hImage;
+	IMAGE_S* lpImage=(IMAGE_S*)hImage;
 	if(!lpImage || !lpDescript)
 		return 0;
 

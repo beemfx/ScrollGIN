@@ -1,4 +1,3 @@
-#include <malloc.h>
 #include <memory.h>
 #include "img_private.h"
 
@@ -54,6 +53,7 @@ img_bool BMP_DecodeRLE4(img_void* stream, IMG_CALLBACKS* pCB, IMAGE_S* lpImage);
 HIMG IMG_LoadBMPCallbacks(img_void* stream, IMG_CALLBACKS* lpCB)
 {
 	IMAGE_S* lpImage=IMG_NULL;
+	img_bool bRead=IMG_TRUE;
 
 	bmp_header_s Header;
 	bmp_info_header_s InfoHeader;
@@ -66,7 +66,7 @@ HIMG IMG_LoadBMPCallbacks(img_void* stream, IMG_CALLBACKS* lpCB)
 	if(!BMP_ReadHeaders(stream, lpCB, &Header, &InfoHeader))
 		return IMG_FALSE;
 
-	lpImage=malloc(sizeof(IMAGE_S));
+	lpImage=(IMAGE_S*)img_malloc(sizeof(IMAGE_S));
 
 	if(!lpImage)
 		return IMG_NULL;
@@ -127,7 +127,7 @@ HIMG IMG_LoadBMPCallbacks(img_void* stream, IMG_CALLBACKS* lpCB)
 
 	if(lpImage->nPaletteFmt==IMGFMT_UNKNOWN && lpImage->nDataFmt==IMGFMT_UNKNOWN)
 	{
-		free(lpImage);
+		img_free(lpImage);
 		return IMG_NULL;
 	}
 
@@ -140,10 +140,10 @@ HIMG IMG_LoadBMPCallbacks(img_void* stream, IMG_CALLBACKS* lpCB)
 		bmp_color_s* pPalette=IMG_NULL;
 		img_dword i=0;
 		
-		lpImage->pPalette=malloc(lpImage->nPaletteSize);
+		lpImage->pPalette=img_malloc(lpImage->nPaletteSize);
 		if(!lpImage->pPalette)
 		{
-			free(lpImage);
+			img_free(lpImage);
 			return IMG_NULL;
 		}
 
@@ -161,11 +161,11 @@ HIMG IMG_LoadBMPCallbacks(img_void* stream, IMG_CALLBACKS* lpCB)
 	//for file formats.  (We'll allocate an extra scanline, just becuse of some 
 	//bitmap formats that don't line up with 1 byte wide (namely 1 bit and 4 bit
 	//bitmaps.)
-	lpImage->pImage=malloc(lpImage->nDataSize+lpImage->nWidth*lpImage->nBitDepth/8);
+	lpImage->pImage=img_malloc(lpImage->nDataSize+lpImage->nWidth*lpImage->nBitDepth/8);
 	if(!lpImage->pImage)
 	{
 		IMG_SAFE_FREE(lpImage->pPalette);
-		free(lpImage);
+		img_free(lpImage);
 		return IMG_FALSE;
 	}
 	
@@ -176,26 +176,33 @@ HIMG IMG_LoadBMPCallbacks(img_void* stream, IMG_CALLBACKS* lpCB)
 	switch(InfoHeader.biBitCount)
 	{
 	case 24:
-		BMP_Read24BitData(stream, lpCB, lpImage);
+		bRead=BMP_Read24BitData(stream, lpCB, lpImage);
 		break;
 	case 8:
 		if(InfoHeader.biCompression==1)
 			BMP_DecodeRLE8(stream, lpCB, lpImage);
 		else
-			BMP_Read8BitData(stream, lpCB, lpImage);
+			bRead=BMP_Read8BitData(stream, lpCB, lpImage);
 			
 		break;
 	case 4:
 		if(InfoHeader.biCompression==2)
 			BMP_DecodeRLE4(stream, lpCB, lpImage);
 		else
-			BMP_Read4BitData(stream, lpCB, lpImage);
+			bRead=BMP_Read4BitData(stream, lpCB, lpImage);
 		break;
 	case 2:
 		break;
 	case 1:
-		BMP_Read1BitData(stream, lpCB, lpImage);
+		bRead=BMP_Read1BitData(stream, lpCB, lpImage);
 		break;
+	}
+
+	//The readers fail if they can't allocate their line buffer.
+	if(!bRead)
+	{
+		IMG_Delete(lpImage);
+		return IMG_NULL;
 	}
 
 	return (HIMG)lpImage;
@@ -265,7 +272,7 @@ img_bool BMP_ReadHeaders(
 	converted to 8 bit.*/
 img_bool BMP_Read24BitData(img_void* stream, IMG_CALLBACKS* pCB, IMAGE_S* lpImage)
 {
-	img_dword i=0, j=0, nOffset=0;
+	img_dword i=0, nOffset=0;
 	
 	img_dword nLineWidth=0;
 	void* pTempLine=IMG_NULL;
@@ -276,7 +283,7 @@ img_bool BMP_Read24BitData(img_void* stream, IMG_CALLBACKS* pCB, IMAGE_S* lpImag
 	while(nLineWidth%4)
 		nLineWidth++;
 
-	pTempLine=malloc(nLineWidth);
+	pTempLine=img_malloc(nLineWidth);
 	if(!pTempLine)
 		return IMG_FALSE;
 
@@ -287,7 +294,7 @@ img_bool BMP_Read24BitData(img_void* stream, IMG_CALLBACKS* pCB, IMAGE_S* lpImag
 		//And copy it into the image data.
 		nOffset=i*lpImage->nWidth*3;
 		memcpy(
-			(void*)((int)lpImage->pImage+nOffset),
+			(void*)((img_byte*)lpImage->pImage+nOffset),
 			(int*)pTempLine,
 			lpImage->nWidth*3);
 	}
@@ -299,7 +306,7 @@ img_bool BMP_Read24BitData(img_void* stream, IMG_CALLBACKS* pCB, IMAGE_S* lpImag
 
 img_bool BMP_Read8BitData(img_void* stream, IMG_CALLBACKS* pCB, IMAGE_S* lpImage)
 {
-	img_dword i=0, j=0, nOffset=0;
+	img_dword i=0, nOffset=0;
 	
 	img_dword nLineWidth=0;
 	void* pTempLine=IMG_NULL;
@@ -311,7 +318,7 @@ img_bool BMP_Read8BitData(img_void* stream, IMG_CALLBACKS* pCB, IMAGE_S* lpImage
 	while(nLineWidth%4)
 		nLineWidth++;
 
-	pTempLine=malloc(nLineWidth);
+	pTempLine=img_malloc(nLineWidth);
 	
 	if(!pTempLine)
 		return IMG_FALSE;
@@ -325,7 +332,7 @@ img_bool BMP_Read8BitData(img_void* stream, IMG_CALLBACKS* pCB, IMAGE_S* lpImage
 		nOffset=i*lpImage->nWidth;
 	
 		memcpy(
-			(void*)((int)lpImage->pImage+nOffset),
+			(void*)((img_byte*)lpImage->pImage+nOffset),
 			(int*)pTempLine,
 			lpImage->nWidth);
 	}
@@ -338,7 +345,7 @@ img_bool BMP_Read8BitData(img_void* stream, IMG_CALLBACKS* pCB, IMAGE_S* lpImage
 //corrupted data is input.
 img_bool BMP_DecodeRLE8(img_void* stream, IMG_CALLBACKS* pCB, IMAGE_S* lpImage)
 {
-	img_byte* pDest=lpImage->pImage;
+	img_byte* pDest=(img_byte*)lpImage->pImage;
 	img_byte nCount=0, nCode=0;
 	img_dword i=0;
 	img_word nLine=0;
@@ -416,7 +423,7 @@ img_bool BMP_Read4BitData(img_void* stream, IMG_CALLBACKS* pCB, IMAGE_S* lpImage
 	while(nLineWidth%4)
 		nLineWidth++;
 
-	pTempLine=malloc(nLineWidth);
+	pTempLine=img_malloc(nLineWidth);
 	if(!pTempLine)
 		return IMG_FALSE;
 
@@ -431,7 +438,7 @@ img_bool BMP_Read4BitData(img_void* stream, IMG_CALLBACKS* pCB, IMAGE_S* lpImage
 		{
 			img_dword nBytesToCopy=0;
 
-			memcpy(&n2Pix, (void*)((int)pTempLine+j/2), 1);
+			memcpy(&n2Pix, (void*)((img_byte*)pTempLine+j/2), 1);
 			nPix[0]=(n2Pix&0xF0)>>4;
 			nPix[1]=(n2Pix&0x0F)>>0;
 
@@ -444,7 +451,7 @@ img_bool BMP_Read4BitData(img_void* stream, IMG_CALLBACKS* pCB, IMAGE_S* lpImage
 			}
 
 			memcpy(
-				(void*)((int)lpImage->pImage+nOffset+j), 
+				(void*)((img_byte*)lpImage->pImage+nOffset+j), 
 				&nPix[0],
 				nBytesToCopy);
 		}
@@ -456,7 +463,7 @@ img_bool BMP_Read4BitData(img_void* stream, IMG_CALLBACKS* pCB, IMAGE_S* lpImage
 
 img_bool BMP_DecodeRLE4(img_void* stream, IMG_CALLBACKS* pCB, IMAGE_S* lpImage)
 {
-	img_byte* pDest=lpImage->pImage;
+	img_byte* pDest=(img_byte*)lpImage->pImage;
 	img_byte nCount=0, nCode=0;
 	img_dword i=0;
 	img_word nLine=0;
@@ -541,7 +548,7 @@ img_bool BMP_Read1BitData(img_void* stream, IMG_CALLBACKS* pCB, IMAGE_S* lpImage
 	while(nLineWidth%4)
 		nLineWidth++;
 
-	pTempLine=malloc(nLineWidth);
+	pTempLine=img_malloc(nLineWidth);
 	if(!pTempLine)
 		return IMG_FALSE;
 
@@ -555,7 +562,7 @@ img_bool BMP_Read1BitData(img_void* stream, IMG_CALLBACKS* pCB, IMAGE_S* lpImage
 		for(j=0; j<lpImage->nWidth; j+=8)
 		{
 			img_dword nBytesToCopy=0;
-			memcpy(&n8Pix, (void*)((int)pTempLine+j/8), 1);
+			memcpy(&n8Pix, (void*)((img_byte*)pTempLine+j/8), 1);
 			nPix[0]=(n8Pix&0x80)>>7;
 			nPix[1]=(n8Pix&0x40)>>6;
 			nPix[2]=(n8Pix&0x20)>>5;
@@ -573,7 +580,7 @@ img_bool BMP_Read1BitData(img_void* stream, IMG_CALLBACKS* pCB, IMAGE_S* lpImage
 				nBytesToCopy=8-(lpImage->nWidth-j);
 			}
 			memcpy(
-				(void*)((int)lpImage->pImage+nOffset+j), 
+				(void*)((img_byte*)lpImage->pImage+nOffset+j), 
 				&nPix[0],
 				nBytesToCopy);
 		}

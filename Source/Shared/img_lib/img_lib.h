@@ -17,9 +17,21 @@ extern "C"{
 	The img_lib public functions.
 *********************************/
 
+/* Replaces malloc and free for the library.  Pass IMG_NULL for both to go
+	back to them.  Call this before opening any images, since memory must be
+	freed by the allocator that provided it.  Not thread safe.  Returns
+	IMG_FALSE, changing nothing, if only one function is given.
+
+	giflib and libjpeg have no allocator hooks, so their temporary memory
+	still comes from malloc while an image is loading.*/
+img_bool IMG_FUNC IMG_SetAllocator(IMG_MALLOC_PROC pMalloc, IMG_FREE_PROC pFree);
+
 HIMG IMG_FUNC IMG_OpenMemory(img_void* pData, img_dword nSize);
-HIMG IMG_FUNC IMG_OpenA(img_char* szFilename);
-HIMG IMG_FUNC IMG_OpenW(img_wchar* szFilename);
+HIMG IMG_FUNC IMG_OpenA(const img_char* szFilename);
+/* Opening by a wide name needs the Microsoft runtime.*/
+#if defined(_MSC_VER)
+HIMG IMG_FUNC IMG_OpenW(const img_wchar* szFilename);
+#endif
 img_bool IMG_FUNC IMG_Delete(HIMG hImage);
 
 #ifdef _UNICODE

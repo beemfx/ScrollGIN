@@ -108,6 +108,15 @@
     <ClCompile Include="..\..\Shared\SgLib\SgFuncs.cpp">
       <Filter>Shared\SgLib</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\Shared\img_lib\img_gif.c">
+      <Filter>Shared\img_lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Shared\img_lib\img_jpg.c">
+      <Filter>Shared\img_lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Shared\img_lib\img_png.c">
+      <Filter>Shared\img_lib</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\Engine\Code\Background.h">
@@ -158,6 +167,9 @@
     <ClInclude Include="..\..\Shared\MapBoard\SgMap.h">
       <Filter>Shared\MapBoard</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\Shared\img_lib\img_config.h">
+      <Filter>Shared\img_lib</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\Shared\img_lib\img_lib.h">
       <Filter>Shared\img_lib</Filter>
     </ClInclude>
@@ -192,5 +204,13 @@
     <Image Include="..\..\Engine\Res\icon1.ico">
       <Filter>Engine\Res</Filter>
     </Image>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\Shared\img_lib\LICENSE">
+      <Filter>Shared\img_lib</Filter>
+    </None>
+    <None Include="..\..\Shared\img_lib\README.md">
+      <Filter>Shared\img_lib</Filter>
+    </None>
   </ItemGroup>
 </Project>

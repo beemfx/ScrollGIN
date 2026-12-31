@@ -69,6 +69,15 @@
     <ClCompile Include="..\..\Shared\SgLib\SgFuncs.cpp">
       <Filter>Shared\SgLib</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\Shared\img_lib\img_gif.c">
+      <Filter>Shared\img_lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Shared\img_lib\img_jpg.c">
+      <Filter>Shared\img_lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Shared\img_lib\img_png.c">
+      <Filter>Shared\img_lib</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\Tools\ScrollEdit\Code\ConstLibrary.h">
@@ -88,6 +97,9 @@
     </ClInclude>
     <ClInclude Include="..\..\Shared\ImageLib\ImgLib.h">
       <Filter>Shared\ImageLib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Shared\img_lib\img_config.h">
+      <Filter>Shared\img_lib</Filter>
     </ClInclude>
     <ClInclude Include="..\..\Shared\img_lib\img_lib.h">
       <Filter>Shared\img_lib</Filter>
@@ -136,6 +148,12 @@
   <ItemGroup>
     <None Include="..\..\Tools\ScrollEdit\Content\ScrollEditHelp.chm">
       <Filter>ScrollEdit\Content</Filter>
+    </None>
+    <None Include="..\..\Shared\img_lib\LICENSE">
+      <Filter>Shared\img_lib</Filter>
+    </None>
+    <None Include="..\..\Shared\img_lib\README.md">
+      <Filter>Shared\img_lib</Filter>
     </None>
   </ItemGroup>
 </Project>

@@ -11,12 +11,15 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\..\Shared\img_lib\LICENSE" />
+    <None Include="..\..\Shared\img_lib\README.md" />
     <None Include="..\..\Tools\ImageEdit\README.md" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\Shared\ImageLib\bitmapex.h" />
     <ClInclude Include="..\..\Shared\ImageLib\ImgLib.h" />
     <ClInclude Include="..\..\Shared\ImageLib\SgImage.h" />
+    <ClInclude Include="..\..\Shared\img_lib\img_config.h" />
     <ClInclude Include="..\..\Shared\img_lib\img_lib.h" />
     <ClInclude Include="..\..\Shared\img_lib\img_lib_types.h" />
     <ClInclude Include="..\..\Shared\img_lib\img_private.h" />
@@ -32,7 +35,10 @@
     <ClCompile Include="..\..\Shared\ImageLib\SgImage.cpp" />
     <ClCompile Include="..\..\Shared\img_lib\img_bmp.c" />
     <ClCompile Include="..\..\Shared\img_lib\img_cb.c" />
+    <ClCompile Include="..\..\Shared\img_lib\img_gif.c" />
+    <ClCompile Include="..\..\Shared\img_lib\img_jpg.c" />
     <ClCompile Include="..\..\Shared\img_lib\img_lib.c" />
+    <ClCompile Include="..\..\Shared\img_lib\img_png.c" />
     <ClCompile Include="..\..\Shared\img_lib\img_tga.c" />
     <ClCompile Include="..\..\Shared\SgLib\SgFuncs.cpp" />
     <ClCompile Include="..\..\Tools\ImageEdit\Code\DiskDlg.c" />

@@ -2,7 +2,6 @@
 	Copyright (C) 2006, Blaine Myers. */
 
 #include <string.h>
-#include <malloc.h>
 #include "img_private.h"
 
 /***************************************
@@ -56,15 +55,13 @@ HIMG IMG_LoadTGACallbacks(img_void* stream, IMG_CALLBACKS* lpCB)
 	IMAGE_S* lpImage=NULL;
 	TGAHEADER Header;
 	TGAFOOTER Footer;
-	int bValid=0;
 	char szImageID[255];
-	int bFooter=0;
 
 	if(!stream || !lpCB)
 		return NULL;
 
 
-	lpImage=malloc(sizeof(IMAGE_S));
+	lpImage=(IMAGE_S*)img_malloc(sizeof(IMAGE_S));
 	if(!lpImage)
 		return IMG_NULL;
 
@@ -76,7 +73,7 @@ HIMG IMG_LoadTGACallbacks(img_void* stream, IMG_CALLBACKS* lpCB)
 		we have a valid tga file, so if it fails there is no TGA.*/
 	if(!TGA_ReadHeaderAndFooter(stream, lpCB, &Header, &Footer))
 	{
-		free(lpImage);
+		img_free(lpImage);
 		return IMG_NULL;
 	}
 
@@ -85,7 +82,7 @@ HIMG IMG_LoadTGACallbacks(img_void* stream, IMG_CALLBACKS* lpCB)
 	lpImage->nHeight=Header.nHeight;
 	lpImage->nBitDepth=Header.nBitsPerPixel;
 	lpImage->nPaletteBitDepth=Header.nCMEntrySize;
-	lpImage->nOrient=TGA_IMAGE_ORIGIN(Header.nImageDesc);
+	lpImage->nOrient=(IMGORIENT)TGA_IMAGE_ORIGIN(Header.nImageDesc);
 	lpImage->nPaletteEntries=Header.nNumCMEntries;
 	lpImage->nDataSize=Header.nWidth*Header.nHeight*Header.nBitsPerPixel/8;
 	lpImage->nPaletteSize=Header.nNumCMEntries*Header.nCMEntrySize/8;
@@ -95,7 +92,7 @@ HIMG IMG_LoadTGACallbacks(img_void* stream, IMG_CALLBACKS* lpCB)
 	lpCB->seek(stream, 18, IMG_SEEK_SET);
 
 	lpCB->read(
-		&szImageID,
+		szImageID,
 		1,
 		Header.nIDSize,
 		stream);
@@ -103,10 +100,10 @@ HIMG IMG_LoadTGACallbacks(img_void* stream, IMG_CALLBACKS* lpCB)
 	// Now read the color map data if it exists.
 	if(Header.nColorMapType)
 	{
-		lpImage->pPalette=malloc(lpImage->nPaletteEntries*lpImage->nPaletteBitDepth/8);
+		lpImage->pPalette=img_malloc(lpImage->nPaletteEntries*lpImage->nPaletteBitDepth/8);
 		if(lpImage->pPalette==IMG_NULL)
 		{
-			free(lpImage);
+			img_free(lpImage);
 			return NULL;
 		}
 
@@ -118,7 +115,7 @@ HIMG IMG_LoadTGACallbacks(img_void* stream, IMG_CALLBACKS* lpCB)
 	}
 
 	// Read the image data.
-	lpImage->pImage=malloc(lpImage->nWidth*lpImage->nHeight*lpImage->nBitDepth/8);
+	lpImage->pImage=img_malloc(lpImage->nWidth*lpImage->nHeight*lpImage->nBitDepth/8);
 	if(!lpImage->pImage)
 	{
 		IMG_SAFE_FREE(lpImage->pPalette);
@@ -128,7 +125,11 @@ HIMG IMG_LoadTGACallbacks(img_void* stream, IMG_CALLBACKS* lpCB)
 	// Read the data.  If the data is compressed we need to decode.
 	if((Header.nImageType >= 9) && (Header.nImageType <=11))
 	{
-		TGA_ReadRLEData(stream, lpCB, lpImage);
+		if(!TGA_ReadRLEData(stream, lpCB, lpImage))
+		{
+			IMG_Delete(lpImage);
+			return IMG_NULL;
+		}
 	}
 	else
 	{
@@ -224,9 +225,13 @@ img_bool TGA_ReadHeaderAndFooter(
 
 	lpCB->read(&pFooter->nExtensionOffset, 4, 1, stream);
 	lpCB->read(&pFooter->nDeveloperOffset, 4, 1, stream);
-	lpCB->read(&pFooter->szSignature, 1, 18, stream);
+	lpCB->read(pFooter->szSignature, 1, 18, stream);
 	/* If the file has the TRUEVISION-XFILE tag then it is a valid tga file.*/
+#if defined(_MSC_VER)
 	if(_strnicmp("TRUEVISION-XFILE.", pFooter->szSignature, 17)==0)
+#else
+	if(strncmp("TRUEVISION-XFILE.", pFooter->szSignature, 17)==0)
+#endif
 	{
 		bHasFooter=IMG_TRUE;
 		bValid=IMG_TRUE;
@@ -291,7 +296,7 @@ img_bool TGA_ReadRLEData(img_void* stream, IMG_CALLBACKS* lpCB, IMAGE_S* lpImage
 	nBPP=lpImage->nBitDepth/8;
 
 	/* Allocate some memory for the input data. */
-	lpData=malloc(nBPP);
+	lpData=img_malloc(nBPP);
 	if(!lpData)
 		return IMG_FALSE;
 
@@ -312,7 +317,7 @@ img_bool TGA_ReadRLEData(img_void* stream, IMG_CALLBACKS* lpCB, IMAGE_S* lpImage
 			for(j=0; j<nLen; j++)
 			{
 				/* Copy the data into the appropriate length of image. */
-				memcpy((void*)((unsigned int)lpImage->pImage+nDecodePos), lpData, nBPP);
+				memcpy((void*)((img_byte*)lpImage->pImage+nDecodePos), lpData, nBPP);
 				nDecodePos+=nBPP;
 			}
 		}
@@ -322,13 +327,13 @@ img_bool TGA_ReadRLEData(img_void* stream, IMG_CALLBACKS* lpCB, IMAGE_S* lpImage
 			for(j=0; j<nLen; j++)
 			{
 				lpCB->read(lpData, 1, nBPP, stream);
-				memcpy((void*)((unsigned int)lpImage->pImage+nDecodePos), lpData, nBPP);
+				memcpy((void*)((img_byte*)lpImage->pImage+nDecodePos), lpData, nBPP);
 				nDecodePos+=nBPP;
 			}
 		}
 	}
 
 	/* Free the memory from the input. */
-	free(lpData);
+	img_free(lpData);
 	return IMG_TRUE;
 }

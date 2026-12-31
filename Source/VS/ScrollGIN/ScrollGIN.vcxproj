@@ -32,7 +32,10 @@
     <ClCompile Include="..\..\Shared\ImageLib\SgImage.cpp" />
     <ClCompile Include="..\..\Shared\img_lib\img_bmp.c" />
     <ClCompile Include="..\..\Shared\img_lib\img_cb.c" />
+    <ClCompile Include="..\..\Shared\img_lib\img_gif.c" />
+    <ClCompile Include="..\..\Shared\img_lib\img_jpg.c" />
     <ClCompile Include="..\..\Shared\img_lib\img_lib.c" />
+    <ClCompile Include="..\..\Shared\img_lib\img_png.c" />
     <ClCompile Include="..\..\Shared\img_lib\img_tga.c" />
     <ClCompile Include="..\..\Shared\MapBoard\SgMap.cpp" />
     <ClCompile Include="..\..\Shared\SgLib\SgFuncs.cpp" />
@@ -56,6 +59,7 @@
     <ClInclude Include="..\..\Engine\Code\view.h" />
     <ClInclude Include="..\..\Shared\ImageLib\ImgLib.h" />
     <ClInclude Include="..\..\Shared\ImageLib\SgImage.h" />
+    <ClInclude Include="..\..\Shared\img_lib\img_config.h" />
     <ClInclude Include="..\..\Shared\img_lib\img_lib.h" />
     <ClInclude Include="..\..\Shared\img_lib\img_lib_types.h" />
     <ClInclude Include="..\..\Shared\img_lib\img_private.h" />
@@ -86,6 +90,10 @@ fxc %OPTS% /T ps_5_0 /E "PS_Texture" /Fh "$(IntDir)/code/PS_Texture.h" "%(FullPa
   </ItemGroup>
   <ItemGroup>
     <Image Include="..\..\Engine\Res\icon1.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\Shared\img_lib\LICENSE" />
+    <None Include="..\..\Shared\img_lib\README.md" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{FFC17819-A5A2-4424-B99F-BFDA08AC6EB6}</ProjectGuid>

@@ -126,7 +126,7 @@ void SgRendererImage::CreateBitmap()
 	sg_uint32* Colors = new sg_uint32[ DestWidth*DestHeight ];
 	
 	IMG_DEST_RECT DestRect;
-	DestRect.nFormat = IMGFMT_A8B8R8G8;
+	DestRect.nFormat = IMGFMT_A8B8G8R8;
 	DestRect.nWidth = DestWidth;
 	DestRect.nHeight = DestHeight;
 	DestRect.nPitch = DestWidth*sizeof(sg_uint32);
