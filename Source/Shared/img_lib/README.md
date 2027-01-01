@@ -27,7 +27,7 @@ or `IMG_HAS_GIF` as `0`.
 ## Loading an image
 
 ```c
-HIMG image = IMG_OpenA("picture.tga"); /* Or IMG_OpenMemory(data, size). */
+IMG* image = IMG_OpenA("picture.tga"); /* Or IMG_OpenMemory(data, size). */
 if (image)
 {
     IMG_DESC desc;
@@ -47,7 +47,7 @@ if (image)
     if (dest.pImage)
     {
         /* NULL copies the whole image. 0xFF is the alpha for images without any. */
-        IMG_CopyBits(image, &dest, IMGFILTER_NONE, NULL, 0xFF);
+        IMG_CopyBits(image, &dest, IMGFILTER_POINT, NULL, 0xFF);
         /* Use the pixels, then free them. */
         free(dest.pImage);
     }
@@ -59,8 +59,7 @@ if (image)
 To stretch or shrink the image, give the destination a different size.
 `IMGFILTER_LINEAR` smooths the result when shrinking.
 
-On Microsoft's compiler `IMG_OpenW` takes a wide file name, and `IMG_Open`
-follows `_UNICODE`.
+On Microsoft's compiler `IMG_OpenW` takes a wide file name.
 
 ## Memory
 

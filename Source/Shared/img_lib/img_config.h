@@ -1,14 +1,14 @@
-/* img_config.h - Works out which optional formats can be built.
+// (c) Beem Media. All rights reserved.
 
-	A format is enabled when the header of the library it needs can be found
-	on the include path, so no compiler defines are required.  Defining one of
-	the IMG_HAS_ values as 0 or 1 overrides the detection.
-
-	BMP and TGA need no libraries and are always available. */
 #ifndef __IMG_CONFIG_H__
 #define __IMG_CONFIG_H__
 
-/* __has_include can't be tested in the same #if that uses it. */
+// A format is enabled when the header of the library it needs can be found on
+// the include path, so no compiler defines are required. Defining one of the
+// IMG_HAS_ values as 0 or 1 overrides the detection. BMP and TGA need no
+// libraries and are always available.
+
+// __has_include can't be tested in the same #if that uses it.
 #if defined(__has_include)
 
 #ifndef IMG_HAS_PNG
@@ -35,7 +35,7 @@
 #endif
 #endif
 
-#else /* Without __has_include assume every library is present. */
+#else // Without __has_include assume every library is present.
 
 #ifndef IMG_HAS_PNG
 #define IMG_HAS_PNG 1
@@ -49,4 +49,4 @@
 
 #endif
 
-#endif /* __IMG_CONFIG_H__ */
+#endif // __IMG_CONFIG_H__

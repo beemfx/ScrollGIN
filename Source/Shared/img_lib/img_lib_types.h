@@ -1,124 +1,113 @@
+// (c) Beem Media. All rights reserved.
+
 #ifndef __IMG_LIB_TYPES_H__
 #define __IMG_LIB_TYPES_H__
 
-
 #include <stddef.h>
 
-/* Some types that we will use.*/
-typedef unsigned char  img_byte;
-typedef signed char    img_sbyte;
+typedef unsigned char img_byte;
 typedef unsigned short img_word;
-typedef signed short   img_short;
-typedef unsigned long  img_dword;
-typedef signed long    img_long;
-typedef int            img_bool;
-typedef unsigned int   img_uint;
-typedef signed int     img_int;
-typedef void           img_void;
-typedef char           img_char;
-typedef wchar_t        img_wchar;
+typedef signed short img_short;
+typedef unsigned long img_dword;
+typedef signed long img_long;
+typedef int img_bool;
+typedef unsigned int img_uint;
+typedef signed int img_int;
+typedef void img_void;
+typedef char img_char;
+typedef wchar_t img_wchar;
 
-/* A few definitions. */
-#define IMG_TRUE  (1)
-#define IMG_FALSE (0)
+// The values of an img_bool.
+enum {
+	IMG_FALSE = 0,
+	IMG_TRUE = 1,
+};
 
-
-/* A definition for the function type (all functions will be __cdecl, but
-	if for some reason that needed to be changed only the following line needs
-	to be changed.  This is not ANSI C, but to make this file ANSI C compatible
-	IMG_FUNC need only to be changed to a blank defintion.*/
+// The calling convention of the public functions and the function types. On
+// Windows it is fixed, so that a caller built with another default convention
+// still matches the library. Elsewhere the platform's normal one is used.
+#if defined(_WIN32)
 #define IMG_FUNC __cdecl
+#else // _WIN32
+#define IMG_FUNC
+#endif // _WIN32
 
-#ifdef __cplusplus
-#define IMG_NULL (0)
-#else /*__cplusplus*/
-#define IMG_NULL ((void*)0)
-#endif /*__cplusplus*/
+// An image, as returned by IMG_OpenA, IMG_OpenW or IMG_OpenMemory. Its contents
+// are private to the library.
+typedef struct IMG IMG;
 
-/* IMG_CLAMP insures that the value of v1 is within min and max.*/
-#define IMG_CLAMP(v1, min, max) ( (v1)>(max)?(max):(v1)<(min)?(min):(v1) )
+// The memory functions that can be given to IMG_SetAllocator.
+typedef void* (IMG_FUNC* IMG_MALLOC_PROC)(size_t nSize);
+typedef void (IMG_FUNC* IMG_FREE_PROC)(void* pMemory);
 
-/* HIMG is the handle for our image.  Obtained by a call
-	to IMG_Open or IMG_OpenCallbacks*/
-typedef void* HIMG;
+// The seeking parameters for the seek function.
+typedef enum IMGSEEK {
+	IMG_SEEK_SET,
+	IMG_SEEK_CUR,
+	IMG_SEEK_END,
+} IMGSEEK;
 
-/* The memory functions that can be given to IMG_SetAllocator.*/
-typedef void* (IMG_FUNC *IMG_MALLOC_PROC)(size_t nSize);
-typedef void (IMG_FUNC *IMG_FREE_PROC)(void* pMemory);
+// The IMGORIENT enumeration describes where the upper-left pixel is located in
+// the file.
+typedef enum IMGORIENT {
+	IMGORIENT_BOTTOMLEFT,
+	IMGORIENT_BOTTOMRIGHT,
+	IMGORIENT_TOPLEFT,
+	IMGORIENT_TOPRIGHT,
+} IMGORIENT;
 
-/* The seeking parametres for the seek function.*/
-#define IMG_SEEK_CUR    1
-#define IMG_SEEK_END    2
-#define IMG_SEEK_SET    0
+// The IMGFMT enumeration describes the image's pixel format. The channels are
+// named from the highest bits of a little endian value to the lowest, so for
+// example IMGFMT_R8G8B8 is stored as the bytes blue, green, red.
+typedef enum IMGFMT {
+	IMGFMT_NONE,
+	IMGFMT_PALETTE,
+	IMGFMT_X1R5G5B5,
+	IMGFMT_R5G6B5,
+	IMGFMT_R8G8B8,
+	IMGFMT_A8R8G8B8,
+	IMGFMT_A8B8G8R8,
+	IMGFMT_B8G8R8,
+} IMGFMT;
 
-/* The IMGORIENT enumeration describes where the upper-left pixel
-	is located in the file.*/
-typedef enum _IMGORIENT{
-	IMGORIENT_BOTTOMLEFT=0,
-	IMGORIENT_BOTTOMRIGHT=1,
-	IMGORIENT_TOPLEFT=2,
-	IMGORIENT_TOPRIGHT=3,
-	IMGORIENT_FORCE_DWORD=0xFFFFFFFF
-}IMGORIENT;
+// The IMGFILTER enumeration is used to determine how an image's pixels are
+// filtered when calls to IMG_CopyBits involve shrinking and stretching.
+typedef enum IMGFILTER {
+	IMGFILTER_POINT,
+	IMGFILTER_LINEAR,
+} IMGFILTER;
 
-/* The IMGFMT enumeration describes the images pixel format.*/
-typedef enum _IMGFMT{
-	IMGFMT_UNKNOWN=0,
-	IMGFMT_NONE=0,
-	IMGFMT_PALETTE=1,
-	IMGFMT_X1R5G5B5=2,
-	IMGFMT_R5G6B5=3,
-	IMGFMT_R8G8B8=4,
-	IMGFMT_A8R8G8B8=5,
-	IMGFMT_A8B8G8R8=6,
-	IMGFMT_B8G8R8=7,
-	IMGFMT_FORCE_DWORD=0xFFFFFFFF
-}IMGFMT;
-
-/* The IMGFILTER enumeration is used to determine
-	how an images pixels are filter when calls IMG_CopyBits
-	involve shrinking and stretching.*/
-typedef enum _IMGFILTER{
-	IMGFILTER_NONE=0,
-	IMGFILTER_POINT=0,
-	IMGFILTER_LINEAR=1,
-	IMGFILTER_FORCE_DWORD=0xFFFFFFFF
-}IMGFILTER;
-
-
-/* The IMG_RECT structure is used to describe the
-	rectangluar area that is being copied from on
-	the source image.*/
-typedef struct _IMG_RECT{
+// The IMG_RECT structure is used to describe the rectangular area that is being
+// copied from on the source image.
+typedef struct IMG_RECT {
 	img_long left;
 	img_long top;
 	img_long right;
 	img_long bottom;
-}IMG_RECT, *PIMG_RECT;
+} IMG_RECT;
 
-/* The IMG_DES_RECT structure describes the destination
-	images format (size, pixel format, and area to be
-	copied to) for the IMG_CopyBits function.*/
-typedef struct _IMG_DEST_RECT{
+// The IMG_DEST_RECT structure describes the destination image's format (size,
+// pixel format, and area to be copied to) for the IMG_CopyBits function.
+typedef struct IMG_DEST_RECT {
 	img_dword nWidth;
 	img_dword nHeight;
 	img_dword nPitch;
-	IMGFMT    nFormat;
+	IMGFMT nFormat;
 	IMGORIENT nOrient;
-	IMG_RECT  rcCopy;
-	img_void*     pImage;
-}IMG_DEST_RECT, *PIMG_DEST_RECT;
+	IMG_RECT rcCopy;
+	img_void* pImage;
+} IMG_DEST_RECT;
 
-/* IMG_DESC is used when retreiving information
-	about the image stored in an HIMG.*/
-typedef struct _IMG_DESC{
+// IMG_DESC is used when retrieving information about the image stored in an
+// IMG.
+typedef struct IMG_DESC {
 	img_word Width;
 	img_word Height;
 	img_byte BitsPerPixel;
-	IMGFMT   Format;
+	IMGFMT Format;
 	img_word NumPaletteEntries;
 	img_byte PaletteBitDepth;
-	IMGFMT   PaletteFormat;
-}IMG_DESC, *PIMG_DESC;
+	IMGFMT PaletteFormat;
+} IMG_DESC;
 
-#endif /*__IMG_LIB_TYPES_H__*/
+#endif // __IMG_LIB_TYPES_H__

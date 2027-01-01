@@ -61,7 +61,7 @@ void SgImage::LoadSgImage(std::istream& File, std::size_t FileSize)
 		return;
 	}
 
-	HIMG Img = IMG_OpenMemory(FileBytes.data(), FileBytes.size());
+	IMG* Img = IMG_OpenMemory(FileBytes.data(), FileBytes.size());
 	if (Img)
 	{
 		IMG_DESC ImgDesc = { };

@@ -79,10 +79,10 @@ void SgRendererImage::CreateBitmap()
 		return;
 	}
 
-	HIMG Img = IMG_OpenMemory( &Data[m_D->CreateParms.BmFileOffset] , DataSize-m_D->CreateParms.BmFileOffset );
+	IMG* Img = IMG_OpenMemory( &Data[m_D->CreateParms.BmFileOffset] , DataSize-m_D->CreateParms.BmFileOffset );
 	delete [] Data;
 	Data = 0;
-	if( IMG_NULL == Img )
+	if( nullptr == Img )
 	{
 		return;
 	}
@@ -144,7 +144,7 @@ void SgRendererImage::CreateBitmap()
 	SrcRect.left = SrcX;
 	SrcRect.right = SrcWidth + SrcX;
 
-	img_bool Copied = IMG_CopyBits(Img, &DestRect, IMGFILTER_NONE, &SrcRect, 0xFF);
+	img_bool Copied = IMG_CopyBits(Img, &DestRect, IMGFILTER_POINT, &SrcRect, 0xFF);
 	//Add alpha chanel.
 	for( int i=0; i<DestWidth*DestHeight; i++ )
 	{
